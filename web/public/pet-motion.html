@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>桌宠 · 活人感四件套</title>
+<style>
+  :root { --abyss:#0a1128; --card:#1a2340; --ink:#fff; --faint:rgba(255,255,255,.45); }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 30px 22px 70px;
+    background: var(--abyss); color: var(--ink);
+    font-family: 'Inter', ui-sans-serif, system-ui, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  }
+  h1 { font-size: 19px; font-weight: 900; font-style: italic; margin: 0 0 8px; }
+  .sub { font-size: 12.5px; color: var(--faint); margin-bottom: 28px; line-height: 1.75; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 18px; margin-bottom: 30px; }
+  .cell {
+    background: var(--card); border: 2px solid #000; border-radius: 12px;
+    box-shadow: 5px 5px 0 #000; padding: 16px 12px 14px;
+    text-align: center; position: relative; min-height: 280px;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  }
+  .stage { height: 195px; display: flex; align-items: flex-end; justify-content: center; }
+  .stage img { height: 185px; width: auto; object-fit: contain; transform-origin: 50% 100%; }
+  .name { font-size: 12.5px; font-weight: 800; margin-top: 14px; }
+  .desc { font-size: 10.5px; color: var(--faint); margin-top: 4px; line-height: 1.5; }
+  .tag { position: absolute; top: 9px; right: 9px; font-size: 9px; padding: 2px 7px; border-radius: 3px; background: rgba(103,232,249,.18); color: #67e8f9; font-weight: 700; }
+
+  button {
+    padding: 10px 22px; font-size: 13px; font-weight: 800; cursor: pointer;
+    background: #ffe600; color: #000; border: 3px solid #000; border-radius: 6px;
+    box-shadow: 4px 4px 0 #000; font-family: inherit; margin: 0 6px;
+  }
+  button:active { transform: translate(2px,2px); box-shadow: 0 0 0 #000; }
+  .ctrl { text-align: center; margin-bottom: 12px; }
+  .hint { text-align: center; font-size: 11px; color: var(--faint); margin-bottom: 28px; }
+
+  /* ── 呼吸层 ── */
+  .breath { height: 100%; display: flex; align-items: flex-end; justify-content: center; transform-origin: 50% 100%; animation: pet-breath 4.2s ease-in-out infinite; }
+  .breath.deep { animation: pet-breath-deep 2.1s ease-in-out infinite; }
+  @keyframes pet-breath {
+    0%,100% { transform: scale(.998,1.002); }
+    45% { transform: scale(.996,1.008); }
+    70% { transform: scale(1.002,.999); }
+  }
+  @keyframes pet-breath-deep {
+    0%,100% { transform: scale(.994,1.006); }
+    50% { transform: scale(1.005,1.014); }
+  }
+
+  /* ── 待机极轻摇摆 ── */
+  .idle-sway { animation: pet-idle 6.5s ease-in-out infinite; transform-origin: 50% 100%; }
+  @keyframes pet-idle {
+    0%,100% { transform: rotate(-.35deg); }
+    50% { transform: rotate(.35deg); }
+  }
+
+  /* ── 随机小动作 ── */
+  .fid-a { animation: fid-a 1.4s cubic-bezier(.4,0,.3,1) 1; transform-origin: 50% 100%; }
+  @keyframes fid-a { 0%{transform:rotate(0)} 35%{transform:rotate(-3.2deg) translateY(-1px)} 60%{transform:rotate(-2.8deg) translateY(-1px)} 100%{transform:rotate(0)} }
+  .fid-b { animation: fid-b 1.6s cubic-bezier(.4,0,.3,1) 1; transform-origin: 50% 100%; }
+  @keyframes fid-b { 0%{transform:translateY(0) scale(1,1)} 30%{transform:translateY(2px) scale(1.012,.982)} 65%{transform:translateY(-2.5px) scale(.992,1.01)} 100%{transform:translateY(0) scale(1,1)} }
+  .fid-c { animation: fid-c 1.8s ease-in-out 1; transform-origin: 50% 100%; }
+  @keyframes fid-c { 0%{transform:rotate(0) translateX(0)} 30%{transform:rotate(1.6deg) translateX(1.5px)} 70%{transform:rotate(-1.2deg) translateX(-1px)} 100%{transform:rotate(0) translateX(0)} }
+
+  /* ── 被戳回弹 ── */
+  .nudge { animation: pet-nudge .9s cubic-bezier(.3,1.4,.45,1) 1; transform-origin: 50% 100%; }
+  @keyframes pet-nudge {
+    0%{transform:scale(1,1) rotate(0)}
+    18%{transform:scale(1.04,.96) translateY(2.5px) rotate(0)}
+    42%{transform:scale(.98,1.03) translateY(-2.5px) rotate(2.6deg)}
+    62%{transform:scale(1.008,.996) translateY(.6px) rotate(-2deg)}
+    80%{transform:scale(.998,1.002) rotate(.9deg)}
+    100%{transform:scale(1,1) rotate(0)}
+  }
+
+  .look { transition: transform .55s cubic-bezier(.3,.8,.4,1); }
+</style>
+</head>
+<body>
+
+<h1>活人感四件套</h1>
+<p class="sub">
+  不靠眨眼和嘴动，靠「她在自己动」。<br>
+  把鼠标在她的几格里来回移动，看第 4 格 —— 她会跟着你的方向微微转过来。
+</p>
+
+<div class="row">
+  <div class="cell">
+    <span class="tag">呼吸</span>
+    <div class="stage"><div class="breath"><img class="idle-sway" src="/pet/pet-chibi.png"></div></div>
+    <div class="name">待机呼吸</div>
+    <div class="desc">4.2 秒一次<br>几乎看不出来，但她在活着</div>
+  </div>
+
+  <div class="cell">
+    <span class="tag">说话</span>
+    <div class="stage"><div class="breath deep"><img class="idle-sway" src="/pet/pet-chibi.png"></div></div>
+    <div class="name">说话时呼吸加深</div>
+    <div class="desc">节奏快一倍，起伏更大<br>像在说话的间隙换气</div>
+  </div>
+
+  <div class="cell">
+    <span class="tag">随机</span>
+    <div class="stage"><div class="breath"><img id="fid" class="idle-sway" src="/pet/pet-chibi.png"></div></div>
+    <div class="name">随机小动作</div>
+    <div class="desc">每 8-15 秒自己动一下<br>歪头 / 耸肩 / 换重心</div>
+  </div>
+
+  <div class="cell">
+    <span class="tag">跟鼠标</span>
+    <div class="stage"><div class="breath"><img id="lookimg" class="idle-sway look" src="/pet/pet-chibi.png"></div></div>
+    <div class="name">跟着你看</div>
+    <div class="desc">鼠标在左她往左<br>幅度只有 1.6 度</div>
+  </div>
+</div>
+
+<div class="ctrl">
+  <button onclick="doFidget()">让她动一下</button>
+  <button onclick="doNudge()">戳她一下</button>
+</div>
+<p class="hint">在页面里移动鼠标 —— 第 4 格会转向鼠标方向</p>
+
+<div class="row">
+  <div class="cell" style="grid-column: span 2">
+    <span class="tag">被戳</span>
+    <div class="stage"><div class="breath"><img id="nudgeimg" class="idle-sway" src="/pet/pet-chibi.png"></div></div>
+    <div class="name">被戳回弹 + 音效</div>
+    <div class="desc">按扁 → 弹回 → 摆两下<br>点一下「啵」，连点变尖</div>
+  </div>
+</div>
+
+<script>
+  var fidEl = document.getElementById('fid')
+  var fids = ['fid-a', 'fid-b', 'fid-c']
+  var fi = 0
+  function doFidget() {
+    fidEl.classList.remove('fid-a', 'fid-b', 'fid-c')
+    void fidEl.offsetWidth
+    var c = fids[fi++ % fids.length]
+    fidEl.classList.add(c)
+    setTimeout(function () { fidEl.classList.remove(c) }, 1900)
+  }
+  // 自动每 8-15 秒动一次
+  ;(function loop() {
+    setTimeout(function () { doFidget(); loop() }, 8000 + Math.random() * 7000)
+  })()
+
+  var nEl = document.getElementById('nudgeimg')
+  var taps = 0, lastTap = 0
+  function doNudge() {
+    nEl.classList.remove('nudge')
+    void nEl.offsetWidth
+    nEl.classList.add('nudge')
+    setTimeout(function () { nEl.classList.remove('nudge') }, 900)
+
+    // 连击计数：800ms 内再点算连击
+    var now = Date.now()
+    taps = (now - lastTap < 800) ? taps + 1 : 1
+    lastTap = now
+    playTouch(taps >= 3 ? 'poke_hard' : 'poke')
+  }
+
+  /**
+   * 「摸一下」的音效：用 Web Audio 现场合成，不需要音频文件。
+   * 正弦波，比三角波软，像手指碰到毛绒玩具那种闷闷的一声。
+   */
+  function playTouch(kind) {
+    try {
+      var Ctx = window.AudioContext || window.webkitAudioContext
+      if (!Ctx) return
+      var ctx = new Ctx()
+      var t = ctx.currentTime
+      if (kind === 'poke') {
+        var o = ctx.createOscillator(), g = ctx.createGain()
+        o.type = 'sine'
+        o.frequency.setValueAtTime(620, t)
+        o.frequency.exponentialRampToValueAtTime(380, t + 0.06)
+        g.gain.setValueAtTime(0.0001, t)
+        g.gain.exponentialRampToValueAtTime(0.07, t + 0.008)
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.08)
+        o.connect(g); g.connect(ctx.destination)
+        o.start(t); o.stop(t + 0.09)
+        setTimeout(function () { ctx.close() }, 400)
+      } else {
+        var at = t
+        ;[880, 1040].forEach(function (f) {
+          var o = ctx.createOscillator(), g = ctx.createGain()
+          o.type = 'sine'
+          o.frequency.setValueAtTime(f, at)
+          o.frequency.exponentialRampToValueAtTime(f * 0.72, at + 0.05)
+          g.gain.setValueAtTime(0.0001, at)
+          g.gain.exponentialRampToValueAtTime(0.055, at + 0.006)
+          g.gain.exponentialRampToValueAtTime(0.0001, at + 0.07)
+          o.connect(g); g.connect(ctx.destination)
+          o.start(at); o.stop(at + 0.08)
+          at += 0.07
+        })
+        setTimeout(function () { ctx.close() }, 500)
+      }
+    } catch (e) {}
+  }
+
+  var lookEl = document.getElementById('lookimg')
+  var raf = 0, mx = 0
+  window.addEventListener('mousemove', function (e) {
+    mx = e.clientX
+    if (raf) return
+    raf = requestAnimationFrame(function () {
+      raf = 0
+      var r = lookEl.getBoundingClientRect()
+      if (!r.width) return
+      var ratio = Math.max(-1, Math.min(1, (mx - (r.left + r.width / 2)) / 600))
+      lookEl.style.transform = 'rotate(' + (ratio * 1.6) + 'deg)'
+    })
+  })
+</script>
+
+</body>
+</html>

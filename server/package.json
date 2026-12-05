@@ -1,0 +1,20 @@
+{
+  "name": "echo-companion-server",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Echo 语伴 —— 陪伴式英语学习后端（Fastify + node:sqlite）",
+  "scripts": {
+    "dev": "node --watch src/index.js",
+    "start": "node src/index.js",
+    "test": "node test-core.mjs"
+  },
+  "dependencies": {
+    "fastify": "^5.2.1",
+    "@fastify/cors": "^10.0.1",
+    "@fastify/static": "^8.0.4"
+  },
+  "engines": {
+    "node": ">=22.5"
+  }
+}

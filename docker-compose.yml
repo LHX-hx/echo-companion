@@ -1,0 +1,49 @@
+# ══════════════════════════════════════════════════════════════
+# Echo 语伴 — 单机部署
+#
+# 用法：
+#   1. cp server/.env.example server/.env  然后填 JWT_SECRET 和模型 key
+#   2. docker compose up -d --build
+#   3. 访问 http://服务器IP:8787
+#
+# 上线对外提供服务时，前面必须挂一层 HTTPS 反向代理（见 docs/DEPLOY.md）：
+#   - 麦克风（getUserMedia）只在 HTTPS 下可用，http 会没声音
+#   - 登录后 token 存 localStorage，http 明文传输不安全
+# ══════════════════════════════════════════════════════════════
+
+services:
+  echo:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: echo-companion:latest
+    container_name: echo-companion
+    restart: unless-stopped
+
+    # 只在本机回环暴露，由宿主机的 Nginx/Caddy 反代出去。
+    # 想直接暴露就改成 "8787:8787"，但务必先配好 HTTPS。
+    ports:
+      - "127.0.0.1:8787:8787"
+
+    env_file:
+      - server/.env
+
+    environment:
+      NODE_ENV: production
+      PORT: 8787
+      DATA_DIR: /app/data
+      TZ: Asia/Shanghai
+
+    volumes:
+      # SQLite 数据持久化：删容器 / 重新 build 都不会丢
+      - echo-data:/app/data
+
+    # 简单资源限制，防止 CPU 推理或异常请求吃满机器
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+volumes:
+  echo-data:
+    driver: local

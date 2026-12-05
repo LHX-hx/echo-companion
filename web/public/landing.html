@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <title>ECHO · 每天说几句</title>
+
+    <!-- Tailwind：单文件可跑；上线时替换为构建产物 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              yellow: '#ffe600',
+              cyan: '#67e8f9',
+              night: '#1a0b2e',
+              navy: '#0b1b3d',
+            },
+          },
+        },
+      }
+    </script>
+    <!-- 共享赛璐璐设计系统 -->
+    <link rel="stylesheet" href="/_cel.css?v=2" />
+  </head>
+
+  <body class="bg-landing min-h-screen">
+    <!-- ═══ 背景：网点纸 + 透视网格 + 地平线 ═══ -->
+    <div class="halftone"></div>
+    <div class="grid-floor" aria-hidden="true"><i></i></div>
+    <div class="horizon" aria-hidden="true"></div>
+
+    <!-- ═══ 左侧悬浮导航胶囊 ═══ -->
+    <nav class="side-nav" aria-label="主导航">
+      <a href="/landing.html" class="on" aria-label="首页">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 5.5h16v10.5H9.5L5 20v-4H4z"></path>
+          <path d="M8.5 9.5h7M8.5 12.5h4.5"></path>
+        </svg>
+      </a>
+      <a href="/workspace.html" aria-label="工作区">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3.8 4 8l8 4.2 8-4.2-8-4.2z"></path>
+          <path d="M4 12.6l8 4.2 8-4.2"></path>
+          <path d="M4 17l8 4.2L20 17"></path>
+        </svg>
+      </a>
+      <a href="/workspace.html" aria-label="这些天">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4.5 20v-6M9.2 20V7.5M13.9 20v-9M18.6 20V4.6"></path>
+        </svg>
+      </a>
+      <a href="#pet" aria-label="设置">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="3.2"></circle>
+          <path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6"></path>
+        </svg>
+      </a>
+    </nav>
+
+    <div class="relative z-10 mx-auto w-full max-w-[1440px] px-6 sm:px-10 lg:pl-28 lg:pr-10">
+      <!-- ═══ 顶部 ═══ -->
+      <header class="flex items-start justify-between gap-6 pt-9 sm:pt-11">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <span class="text-[28px] font-black italic tracking-tight text-white">ECHO</span>
+            <span
+              class="w-2.5 h-2.5 rounded-full bg-[#39ff88] border-2 border-black"
+              style="animation: blink 1.6s steps(2, start) infinite"
+            ></span>
+          </div>
+          <p class="mt-2.5 text-[10px] sm:text-[11px] font-bold uppercase text-white/45 tracking-[0.42em]">
+            English Speaking Companion
+          </p>
+        </div>
+        <button class="btn-text hidden sm:inline-block" onclick="location.href='/workspace.html'">
+          进入工作区 →
+        </button>
+      </header>
+
+      <!-- ═══ 左右分栏 ═══ -->
+      <main class="mt-12 sm:mt-16 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_330px] gap-12 lg:gap-10 pb-24">
+        <!-- ── 左：Hero + 三张卡 ── -->
+        <section class="min-w-0">
+          <h1 class="title-cel pop d1 text-[54px] sm:text-7xl lg:text-[84px]">每天说几句。</h1>
+
+          <p class="pop d2 mt-6 text-[15px] sm:text-[16px] font-bold text-white/75 tracking-wide">
+            有人会记得你说过什么。
+          </p>
+
+          <div class="pop d3 mt-9 flex flex-wrap items-center gap-5">
+            <button class="btn-primary notch" onclick="location.href='/workspace.html'">
+              开始对话
+              <span class="arw" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4.5 12h14M13 6.5l5.5 5.5L13 17.5" />
+                </svg>
+              </span>
+            </button>
+            <button class="btn-text" onclick="document.getElementById('features').scrollIntoView({behavior:'smooth'})">
+              先看看有什么 →
+            </button>
+          </div>
+
+          <div class="pop d4 mt-9 flex flex-wrap gap-3">
+            <span class="badge"><b>5</b>天连续打卡</span>
+            <span class="badge"><b>12</b>个新词这周</span>
+            <span class="badge"><b>4</b>张卡待复习</span>
+          </div>
+
+          <!-- 三张特性卡 -->
+          <div id="features" class="mt-12 grid grid-cols-1 sm:grid-cols-3 gap-5">
+            <article class="card-cel pop d4">
+              <div class="ico-cel">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 15.2a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6.2a3 3 0 0 0 3 3Z"></path>
+                  <path d="M5.2 11.2a6.8 6.8 0 0 0 13.6 0M12 18v3.2"></path>
+                </svg>
+              </div>
+              <span class="plus" aria-hidden="true"></span>
+              <h3 class="mt-5 text-[17px] font-black text-white">开口就行</h3>
+              <p class="mt-2 text-[13.5px] leading-relaxed font-medium text-white/70">
+                按键说话，她接得住。不用先组织好句子。
+              </p>
+            </article>
+
+            <article class="card-cel pop d5">
+              <div class="ico-cel">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="9" r="5.2"></circle>
+                  <path d="M4.8 20.4c1.1-3 3.9-4.6 7.2-4.6s6.1 1.6 7.2 4.6"></path>
+                </svg>
+              </div>
+              <span class="plus" aria-hidden="true"></span>
+              <h3 class="mt-5 text-[17px] font-black text-white">她记得住</h3>
+              <p class="mt-2 text-[13.5px] leading-relaxed font-medium text-white/70">
+                上周说的事，这周她会主动问起。
+              </p>
+            </article>
+
+            <article class="card-cel pop d6">
+              <div class="ico-cel">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 20h4L20.2 7.8a2.9 2.9 0 0 0-4.1-4.1L4 16v4Z"></path>
+                  <path d="M15.2 4.6l4.2 4.2"></path>
+                </svg>
+              </div>
+              <span class="plus" aria-hidden="true"></span>
+              <h3 class="mt-5 text-[17px] font-black text-white">当场不打断</h3>
+              <p class="mt-2 text-[13.5px] leading-relaxed font-medium text-white/70">
+                先听你说完，回头把那句改得更自然。
+              </p>
+            </article>
+          </div>
+        </section>
+
+        <!-- ── 右：桌宠 + 漫画气泡 ── -->
+        <aside id="pet" class="pop d3 relative flex flex-col items-center justify-start pt-2">
+          <div class="bubble w-full max-w-[300px] mb-9 z-10">
+            Morning! 今天想聊点<span class="em">什么</span>？
+          </div>
+
+          <!-- 在此替换你的桌宠图片：把 src 换成你的赛璐璐立绘 PNG（建议 3:4 透明底） -->
+          <div class="pet-box w-full max-w-[300px]">
+            <img src="/pet/pet-chibi.png" alt="Nova 桌宠" />
+          </div>
+
+          <div class="mt-5 badge">
+            <span class="text-[#39ff88]">●</span>
+            <span class="text-white/85 font-bold">Nova</span>
+            <span class="text-white/45">在线</span>
+          </div>
+        </aside>
+      </main>
+    </div>
+  </body>
+</html>

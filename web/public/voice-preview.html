@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>全部音色试听</title>
+    <style>
+      body {
+        margin: 0;
+        background: linear-gradient(168deg, #1a0b2e 0%, #170f38 42%, #0b1b3d 100%);
+        color: #fff;
+        font-family: 'Inter', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+        min-height: 100vh;
+        padding: 40px 20px;
+        box-sizing: border-box;
+      }
+      .wrap { max-width: 640px; margin: 0 auto; }
+      h1 { font-size: 26px; font-weight: 900; margin: 0 0 6px; }
+      .sub { color: rgba(255, 255, 255, 0.6); font-size: 13px; margin-bottom: 26px; line-height: 1.7; }
+      h2 { font-size: 15px; font-weight: 900; margin: 26px 0 12px; color: #ffe600; letter-spacing: 0.06em; }
+      .card {
+        background: #2a1150;
+        border: 3px solid #000;
+        border-radius: 10px;
+        box-shadow: 6px 6px 0 #000;
+        padding: 14px 18px;
+        margin-bottom: 14px;
+      }
+      .card.picked { border-color: #39ff88; }
+      .head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 3px; }
+      .name { font-size: 15.5px; font-weight: 800; }
+      .tag {
+        font-size: 10px; font-weight: 800; padding: 2px 7px;
+        border: 1.5px solid #000; border-radius: 4px; background: #39ff88; color: #000;
+      }
+      .tag.pink { background: #f9a8d4; }
+      .tag.dim { background: rgba(255,255,255,.14); color: rgba(255,255,255,.75); border-color: rgba(0,0,0,.6); }
+      .desc { font-size: 12px; color: rgba(255, 255, 255, 0.6); line-height: 1.55; margin-bottom: 9px; }
+      audio { width: 100%; height: 36px; }
+      .note {
+        font-size: 12px; color: rgba(255, 255, 255, 0.55); line-height: 1.8;
+        margin-top: 24px; border-left: 3px solid #22d3ee; padding-left: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <h1>🎙 全部音色试听</h1>
+      <p class="sub">
+        微软免费通道的 11 把中文神经音色，同一句台词。选好告诉我是哪把（比如「晓伊」），
+        桌宠弹窗、打电话、英文回复全线跟着换，延迟完全一样。
+      </p>
+
+      <h2>女声（6 把）</h2>
+
+      <div class="card">
+        <div class="head"><span class="name">晓伊</span><span class="tag pink">Lively 活泼</span></div>
+        <div class="desc">可爱少女感，语气轻快俏皮——女声里最像动漫女主。</div>
+        <audio controls src="/cand-xiaoyi.mp3"></audio>
+      </div>
+
+      <div class="card">
+        <div class="head"><span class="name">晓贝</span><span class="tag dim">Humorous 幽默</span></div>
+        <div class="desc">东北口音，自带喜感，接梗逗趣路线。</div>
+        <audio controls src="/cand-xiaobei.mp3"></audio>
+      </div>
+
+      <div class="card">
+        <div class="head"><span class="name">晓妮</span><span class="tag dim">Bright 明亮</span></div>
+        <div class="desc">陕西口音，明快敞亮，泼辣爽气。</div>
+        <audio controls src="/cand-xiaoni.mp3"></audio>
+      </div>
+
+      <div class="card">
+        <div class="head"><span class="name">慧珈</span><span class="tag dim">Friendly 亲切</span></div>
+        <div class="desc">粤语女声，温柔港风（说英文更偏港腔）。</div>
+        <audio controls src="/cand-hiugaai.mp3"></audio>
+      </div>
+
+      <div class="card">
+        <div class="head"><span class="name">慧曼</span><span class="tag dim">Friendly 亲切</span></div>
+        <div class="desc">粤语女声，和慧珈同族，气质稍沉稳。</div>
+        <audio controls src="/cand-hiumaan.mp3"></audio>
+      </div>
+
+      <div class="card picked">
+        <div class="head"><span class="name">晓晓</span><span class="tag">现在在用 · Warm 温暖</span></div>
+        <div class="desc">成熟温柔路线，当前的默认声音。</div>
+        <audio controls src="/cand-xiaoxiao.mp3"></audio>
+      </div>
+
+      <h2>男声（5 把）</h2>
+
+      <div class="card">
+        <div class="head"><span class="name">云夏</span><span class="tag pink">Cute 可爱</span></div>
+        <div class="desc">可爱少年音（正太），动漫味最浓的一把。</div>
+        <audio controls src="/cand-yunxia.mp3"></audio>
+      </div>
+
+      <div class="card">
+        <div class="head"><span class="name">云希</span><span class="tag dim">Lively 阳光</span></div>
+        <div class="desc">阳光清爽大男孩，日常感强。</div>
+        <audio controls src="/cand-yunxi.mp3"></audio>
+      </div>
+
+      <div class="card">
+        <div class="head"><span class="name">云健</span><span class="tag dim">Passion 热血</span></div>
+        <div class="desc">热血燃向，像动漫里打气的搭档。</div>
+        <audio controls src="/cand-yunjian.mp3"></audio>
+      </div>
+
+      <div class="card">
+        <div class="head"><span class="name">云扬</span><span class="tag dim">Professional 播音</span></div>
+        <div class="desc">新闻播音腔，字正腔圆，最有距离感。</div>
+        <audio controls src="/cand-yunyang.mp3"></audio>
+      </div>
+
+      <div class="card">
+        <div class="head"><span class="name">万隆</span><span class="tag dim">Friendly 亲切</span></div>
+        <div class="desc">粤语男声，港风公子感。</div>
+        <audio controls src="/cand-wanlung.mp3"></audio>
+      </div>
+
+      <p class="note">
+        全部走同一条 Edge 神经通道：免费、Edge 里打电话零延迟、服务端合成 1~2.5s。<br />
+        男声线会把英文回复也配成同性别美式音色（云夏/云希/云健/云扬/万隆 → Andrew）。
+      </p>
+    </div>
+  </body>
+</html>

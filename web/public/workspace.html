@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <title>ECHO · 工作区</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              cyan: '#67e8f9',
+              navy: '#1a2340',
+              deep: '#0a1128',
+            },
+          },
+        },
+      }
+    </script>
+    <link rel="stylesheet" href="/_cel.css?v=2" />
+    <style>
+      /* workspace 专属：顶部数据栏 */
+      .stat-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        padding: 14px 18px;
+        background: #101a35;
+        border: var(--border);
+        border-radius: 6px;
+        box-shadow: var(--hard);
+      }
+      .stat {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 8px;
+        padding: 7px 14px;
+        background: #1a2340;
+        border: var(--border-2);
+        border-radius: 4px;
+        box-shadow: 3px 3px 0 #000;
+        font-size: 11.5px;
+        font-weight: 700;
+        color: rgba(255, 255, 255, 0.75);
+        transition: transform 0.16s var(--ease), box-shadow 0.16s var(--ease);
+      }
+      .stat:hover {
+        transform: translate(-1px, -2px);
+        box-shadow: 5px 5px 0 #000;
+      }
+      .stat b {
+        font-size: 18px;
+        font-weight: 900;
+        color: var(--cyan);
+        -webkit-text-stroke: 0.6px #000;
+      }
+
+      /* 右下角固定桌宠 */
+      .pet-fixed {
+        position: fixed;
+        right: 26px;
+        bottom: 26px;
+        width: 300px;
+        z-index: 25;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        pointer-events: none;
+      }
+      .pet-fixed > * {
+        pointer-events: auto;
+      }
+      .pet-fixed .bubble {
+        width: 100%;
+        margin-bottom: 22px;
+        font-size: 13px;
+      }
+      .pet-fixed .pet-box {
+        width: 100%;
+        height: 400px;
+        aspect-ratio: auto;
+        max-height: 400px;
+      }
+
+      /* 宽屏：给右侧固定桌宠留出 340px，保证卡片不被压住。
+         内容区因此会从 4 列回落到 3 列（auto-fill 自适应）。 */
+      @media (min-width: 1281px) {
+        .pad-for-pet {
+          padding-right: 344px !important;
+        }
+      }
+
+      /* 1280 以下：固定位会压住内容 → 改成静态跟在内容后面。
+         写在这里是为了盖住上面 .pet-fixed 的 fixed（同选择器、后出现优先）。 */
+      @media (max-width: 1280px) {
+        .pet-fixed {
+          position: static;
+          right: auto;
+          bottom: auto;
+          width: 100%;
+          max-width: 320px;
+          margin: 8px auto 48px;
+          padding-bottom: 24px;
+        }
+        .pad-for-pet {
+          padding-bottom: 48px !important;
+        }
+      }
+
+      /* 8 宫格：响应式 CSS Grid */
+      .grid-8 {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(236px, 1fr));
+        gap: 18px;
+      }
+      .grid-8 .card-cel {
+        min-height: 172px;
+        display: flex;
+        flex-direction: column;
+      }
+      .grid-8 .card-cel .tail {
+        margin-top: auto;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+        color: rgba(103, 232, 249, 0.55);
+      }
+    </style>
+  </head>
+
+  <body class="bg-workspace min-h-screen">
+    <!-- 背景 -->
+    <div class="halftone"></div>
+    <div class="grid-floor" aria-hidden="true"><i></i></div>
+    <div class="horizon" aria-hidden="true"></div>
+
+    <!-- ═══ 左侧导航栏 ═══ -->
+    <aside class="side-panel">
+      <div class="flex items-center gap-2">
+        <span class="brand text-white">ECHO</span>
+        <span
+          class="w-2 h-2 rounded-full bg-[#39ff88] border-2 border-black"
+          style="animation: blink 1.6s steps(2, start) infinite"
+        ></span>
+      </div>
+      <p class="mt-1.5 mb-7 text-[9px] font-bold uppercase text-white/40 tracking-[0.28em]">
+        Workspace
+      </p>
+
+      <div class="nav-item on" data-nav="目录">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v13H4z"></path><path d="M8 9h8M8 12.5h8M8 16h5"></path></svg>
+        目录
+      </div>
+      <div class="nav-item" data-nav="记下的词">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h11l3 3v12H5z"></path><path d="M8 9h7M8 12.5h7M8 16h4"></path></svg>
+        记下的词
+      </div>
+      <div class="nav-item" data-nav="表达库">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="1.5"></rect><path d="M7 9.5h10M7 13h6"></path></svg>
+        表达库
+      </div>
+      <div class="nav-item" data-nav="听力">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v-1a8 8 0 0 1 16 0v1"></path><path d="M4 13h3v6H5.5A1.5 1.5 0 0 1 4 17.5zM20 13h-3v6h1.5a1.5 1.5 0 0 0 1.5-1.5z"></path></svg>
+        听力
+      </div>
+      <div class="nav-item" data-nav="统计">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 20v-6M9.2 20V7.5M13.9 20v-9M18.6 20V4.6"></path></svg>
+        统计
+      </div>
+      <div class="nav-item" data-nav="她写给你的">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="1"></rect><path d="m3.5 6.5 8.5 6.5 8.5-6.5"></path></svg>
+        她写给你的
+      </div>
+
+      <div class="mt-auto pt-4">
+        <button class="btn-text w-full text-left" onclick="location.href='/landing.html'">
+          ← 回首页
+        </button>
+      </div>
+    </aside>
+
+    <!-- ═══ 主内容 ═══ -->
+    <div class="with-side relative z-10" style="margin-left: 232px">
+      <div class="mx-auto w-full max-w-[1180px] px-7 sm:px-10 pt-9 pb-[460px] pad-for-pet">
+        <!-- 顶部数据栏 -->
+        <div class="flex flex-wrap items-center justify-between gap-4 pop d1">
+          <div>
+            <h1 class="text-[26px] font-black italic tracking-tight text-white">这几页</h1>
+            <p class="mt-1.5 text-[12px] font-bold text-white/50 tracking-wide">
+              没有课程表。你翻到哪页就在哪页待着。
+            </p>
+          </div>
+          <button class="btn-primary" onclick="location.href='/chat'">
+            继续说话
+            <span class="arw" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M4.5 12h14M13 6.5l5.5 5.5L13 17.5" /></svg>
+            </span>
+          </button>
+        </div>
+
+        <div class="stat-bar pop d2 mt-7">
+          <span class="stat"><b>0.1</b>分钟 · 今天开口</span>
+          <span class="stat"><b>12</b>个 · 这周新词</span>
+          <span class="stat"><b>4</b>张 · 待复习</span>
+          <span class="stat"><b>5</b>天 · 连续打卡</span>
+        </div>
+
+        <!-- 8 个功能块 -->
+        <div class="grid-8 mt-9">
+          <article class="card-cel pop d3" data-card="换个身份说话">
+            <div class="ico-cel">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 3.4 7.6 12 12l8.6-4.4L12 3.2Z"></path><path d="M3.4 12.4 12 16.8l8.6-4.4"></path><path d="M3.4 16.8 12 21.2l8.6-4.4"></path></svg>
+            </div>
+            <span class="plus" aria-hidden="true"></span>
+            <h3 class="mt-4 text-[15px] font-black text-white">换个身份说话</h3>
+            <p class="mt-1.5 text-[12.5px] leading-relaxed font-medium text-white/65">
+              她演面试官、店员、房东。你去办一件真事。
+            </p>
+            <div class="tail">6 个场景 →</div>
+          </article>
+
+          <article class="card-cel pop d4" data-card="记下的词">
+            <div class="ico-cel">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h11l3 3v12H5z"></path><path d="M8 9.5h7M8 13h7M8 16.5h4"></path></svg>
+            </div>
+            <span class="plus" aria-hidden="true"></span>
+            <h3 class="mt-4 text-[15px] font-black text-white">记下的词</h3>
+            <p class="mt-1.5 text-[12.5px] leading-relaxed font-medium text-white/65">
+              从你说过的话里挑出来的，都带原句。
+            </p>
+            <div class="tail">9 个该复习 →</div>
+          </article>
+
+          <article class="card-cel pop d5" data-card="听得懂的">
+            <div class="ico-cel">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v-1a8 8 0 0 1 16 0v1"></path><path d="M4 13h3v6H5.5A1.5 1.5 0 0 1 4 17.5zM20 13h-3v6h1.5a1.5 1.5 0 0 0 1.5-1.5z"></path></svg>
+            </div>
+            <span class="plus" aria-hidden="true"></span>
+            <h3 class="mt-4 text-[15px] font-black text-white">听得懂的</h3>
+            <p class="mt-1.5 text-[12.5px] leading-relaxed font-medium text-white/65">
+              一句一句听，听不清就拆开再听。
+            </p>
+            <div class="tail">8 段材料 →</div>
+          </article>
+
+          <article class="card-cel pop d6" data-card="写出来">
+            <div class="ico-cel">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="1.5"></rect><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"></path></svg>
+            </div>
+            <span class="plus" aria-hidden="true"></span>
+            <h3 class="mt-4 text-[15px] font-black text-white">写出来</h3>
+            <p class="mt-1.5 text-[12.5px] leading-relaxed font-medium text-white/65">
+              听发音、看释义，把词一个字一个字敲出来。
+            </p>
+            <div class="tail">10 题 →</div>
+          </article>
+
+          <article class="card-cel pop d7" data-card="跟着念">
+            <div class="ico-cel">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.2a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6.2a3 3 0 0 0 3 3Z"></path><path d="M5.2 11.2a6.8 6.8 0 0 0 13.6 0M12 18v3.2"></path></svg>
+            </div>
+            <span class="plus" aria-hidden="true"></span>
+            <h3 class="mt-4 text-[15px] font-black text-white">跟着念</h3>
+            <p class="mt-1.5 text-[12.5px] leading-relaxed font-medium text-white/65">
+              她念一句，你念一遍。差在哪个词上，会圈出来。
+            </p>
+            <div class="tail">练过 2 句 →</div>
+          </article>
+
+          <article class="card-cel pop d8" data-card="说错的句子">
+            <div class="ico-cel">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L20.2 7.8a2.9 2.9 0 0 0-4.1-4.1L4 16v4Z"></path><path d="M15.2 4.6l4.2 4.2"></path></svg>
+            </div>
+            <span class="plus" aria-hidden="true"></span>
+            <h3 class="mt-4 text-[15px] font-black text-white">说错的句子</h3>
+            <p class="mt-1.5 text-[12.5px] leading-relaxed font-medium text-white/65">
+              当场没打断你，回头改成更自然的说法。
+            </p>
+            <div class="tail">4 张该看 →</div>
+          </article>
+
+          <article class="card-cel pop d7" data-card="你认得多少词">
+            <div class="ico-cel">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7v5l3.5 2"></path></svg>
+            </div>
+            <span class="plus" aria-hidden="true"></span>
+            <h3 class="mt-4 text-[15px] font-black text-white">你认得多少词</h3>
+            <p class="mt-1.5 text-[12.5px] leading-relaxed font-medium text-white/65">
+              五分钟，量一下你现在大概在哪个位置。
+            </p>
+            <div class="tail">测一次 →</div>
+          </article>
+
+          <article class="card-cel pop d8" data-card="她写给你的">
+            <div class="ico-cel">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="1"></rect><path d="m3.5 6.5 8.5 6.5 8.5-6.5"></path></svg>
+            </div>
+            <span class="plus" aria-hidden="true"></span>
+            <h3 class="mt-4 text-[15px] font-black text-white">她写给你的</h3>
+            <p class="mt-1.5 text-[12.5px] leading-relaxed font-medium text-white/65">
+              每周一封，说你这周哪里不一样了。
+            </p>
+            <div class="tail">本周 →</div>
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ 右下角固定桌宠区 ═══ -->
+    <aside class="pet-fixed" aria-label="桌宠">
+      <div class="bubble pop d4">
+        Let's practice! 今天想从<span class="em">哪里</span>开始练？
+      </div>
+
+      <!-- 在此替换你的桌宠图片：把 src 换成你的赛璐璐立绘 PNG（建议 3:4 透明底） -->
+      <div class="pet-box pop d5">
+        <img src="/pet/pet-chibi.png" alt="Nova 桌宠" />
+      </div>
+    </aside>
+
+    <script>
+      /* 左侧导航选中切换 */
+      document.querySelectorAll('.side-panel .nav-item').forEach(function (el) {
+        el.addEventListener('click', function () {
+          document.querySelectorAll('.side-panel .nav-item').forEach(function (x) {
+            x.classList.remove('on')
+          })
+          el.classList.add('on')
+        })
+      })
+
+      /* 卡片点击（示意：真实项目里换成路由跳转） */
+      document.querySelectorAll('[data-card]').forEach(function (el) {
+        el.addEventListener('click', function () {
+          /* 在此接入路由，例如 location.href = '/words' */
+        })
+      })
+    </script>
+  </body>
+</html>

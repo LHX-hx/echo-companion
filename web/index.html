@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#070A14" />
+    <script>
+      // 在首屏渲染前套用配色，避免刷新时先闪一下默认紫底
+      try {
+        if (localStorage.getItem('echo.theme') === 'classic') {
+          document.documentElement.dataset.theme = 'classic'
+        }
+      } catch (e) {}
+    </script>
+    <meta
+      name="description"
+      content="Echo 语伴 —— 每天开口说英语，和一个记得你的人。语音对话、实时纠错、表达卡复习。"
+    />
+    <title>Echo 语伴 · 每天开口说英语</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #070a14;
+      }
+      /* 加载占位：JS 万一挂了，至少不是纯黑 */
+      #boot {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        background: #070a14;
+        color: #93a0c0;
+        font-family: ui-sans-serif, system-ui, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        font-size: 12px;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        transition: opacity 0.3s ease;
+        z-index: 9999;
+      }
+      #boot.hide {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #boot .logo {
+        width: 48px;
+        height: 48px;
+        border-radius: 14px;
+        background: linear-gradient(150deg, #fff, #b9c6e8);
+        color: #0a0e1c;
+        display: grid;
+        place-items: center;
+        font-size: 20px;
+        font-weight: 900;
+        margin: 0 auto 16px;
+        animation: pulse 2.4s ease-in-out infinite;
+      }
+      @keyframes pulse {
+        0%, 100% { opacity: 0.55; transform: scale(0.97); }
+        50% { opacity: 1; transform: scale(1.03); }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="boot">
+      <div style="text-align: center">
+        <div class="logo">E</div>
+        <div>loading…</div>
+      </div>
+    </div>
+    <div id="app"></div>
+
+    <script>
+      // ── 黑屏自愈 ──
+      // 症状：Service Worker 缓存了旧 html，但 html 引用的 JS 文件名带新的哈希，
+      // 旧 html 指向不存在的 js → 资源 404 → 页面纯黑。
+      // 办法：检测到主 JS 加载失败，就清掉 SW + 缓存，然后强制刷新一次。
+      ;(function () {
+        var RECOVER_KEY = 'echo.recovered.at'
+        var recovered = false
+
+        function recover(reason) {
+          if (recovered) return
+          recovered = true
+          var last = Number(sessionStorage.getItem(RECOVER_KEY) || 0)
+          // 5 分钟内已经自愈过一次就不再折腾，避免死循环
+          if (Date.now() - last < 5 * 60 * 1000) {
+            console.warn('[echo] 已自愈过一次，跳过：', reason)
+            return
+          }
+          sessionStorage.setItem(RECOVER_KEY, String(Date.now()))
+          console.warn('[echo] 检测到资源加载失败，清理缓存并刷新：', reason)
+
+          var jobs = []
+          if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+            jobs.push(
+              navigator.serviceWorker.getRegistrations().then(function (rs) {
+                return Promise.all(
+                  rs.map(function (r) {
+                    return r.unregister()
+                  })
+                )
+              })
+            )
+          }
+          if (window.caches && caches.keys) {
+            jobs.push(
+              caches.keys().then(function (ks) {
+                return Promise.all(
+                  ks.map(function (k) {
+                    return caches.delete(k)
+                  })
+                )
+              })
+            )
+          }
+          Promise.all(jobs).finally(function () {
+            location.reload()
+          })
+        }
+
+        // 1) 监听资源加载错误（脚本 / 样式）
+        window.addEventListener(
+          'error',
+          function (e) {
+            var el = e.target
+            if (!el) return
+            var tag = (el.tagName || '').toLowerCase()
+            if (tag === 'script' || tag === 'link') {
+              recover('资源加载失败: ' + (el.src || el.href || ''))
+            }
+          },
+          true
+        )
+
+        // 2) 兜底：8 秒后如果 #app 还是空的，说明 JS 没跑起来
+        setTimeout(function () {
+          var app = document.getElementById('app')
+          if (app && app.children.length === 0) {
+            recover('应用未挂载')
+          }
+        }, 8000)
+
+        // 3) 应用挂载成功后藏掉 loading
+        var watch = setInterval(function () {
+          var app = document.getElementById('app')
+          if (app && app.children.length > 0) {
+            clearInterval(watch)
+            var boot = document.getElementById('boot')
+            if (boot) {
+              boot.classList.add('hide')
+              setTimeout(function () {
+                boot.remove()
+              }, 400)
+            }
+          }
+        }, 120)
+
+        /* ── 4) Service Worker 版本闸门 ──
+           以前改完前端，浏览器仍跑旧 SW 缓存的旧 JS，
+           出现「明明关掉了自动朗读却还在响」这类幽灵问题。
+           这里记一个版本号：一旦和代码里写的不一致，
+           就把所有 SW 和缓存清掉并重载一次。以后要强制刷新，
+           只改 SW_VERSION 这个数字即可。 */
+        var SW_VERSION = 'v2026-11-04-audio'
+        ;(function () {
+          try {
+            var stored = localStorage.getItem('echo.swver')
+            if (stored !== SW_VERSION) {
+              localStorage.setItem('echo.swver', SW_VERSION)
+              var jobs = []
+              if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+                jobs.push(
+                  navigator.serviceWorker.getRegistrations().then(function (rs) {
+                    return Promise.all(
+                      rs.map(function (r) {
+                        return r.unregister()
+                      })
+                    )
+                  })
+                )
+              }
+              if (window.caches && caches.keys) {
+                jobs.push(
+                  caches.keys().then(function (ks) {
+                    return Promise.all(
+                      ks.map(function (k) {
+                        return caches.delete(k)
+                      })
+                    )
+                  })
+                )
+              }
+              Promise.all(jobs).then(function () {
+                // 只有真的存在旧 SW 时才重载，避免无意义的刷新循环
+                if (stored !== null) location.reload()
+              })
+            }
+          } catch (e) {
+            /* noop */
+          }
+        })()
+      })()
+    </script>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

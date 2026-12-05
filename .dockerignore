@@ -1,0 +1,20 @@
+# 不要把本机依赖、数据、构建缓存塞进镜像
+**/node_modules
+**/dist
+server/data
+server/data-test
+server/*.log
+server/.env
+server/.env.*
+!server/.env.example
+web/.env
+web/.vite
+*.md
+docs
+shots
+.git
+.gitignore
+**/*.cjs
+**/__pycache__
+.DS_Store
+Thumbs.db

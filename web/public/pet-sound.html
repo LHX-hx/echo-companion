@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>桌宠音效试听</title>
+<style>
+  :root { --abyss:#0a1128; --card:#1a2340; --ink:#fff; --faint:rgba(255,255,255,.45); --cy:#67e8f9; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 34px 22px 70px;
+    background: var(--abyss); color: var(--ink);
+    font-family: 'Inter', ui-sans-serif, system-ui, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  }
+  h1 { font-size: 19px; font-weight: 900; font-style: italic; margin: 0 0 8px; }
+  .sub { font-size: 12.5px; color: var(--faint); margin-bottom: 30px; line-height: 1.75; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin-bottom: 30px; }
+  .card {
+    background: var(--card); border: 2px solid #000; border-radius: 12px;
+    box-shadow: 5px 5px 0 #000; padding: 20px 16px 18px; text-align: center;
+    cursor: pointer; transition: transform .15s, box-shadow .15s;
+  }
+  .card:hover { transform: translate(-1px,-2px); box-shadow: 7px 7px 0 #000; }
+  .card:active { transform: translate(2px,2px); box-shadow: 0 0 0 #000; }
+  .ico { font-size: 34px; line-height: 1; margin-bottom: 12px; }
+  .name { font-size: 13.5px; font-weight: 800; }
+  .desc { font-size: 10.5px; color: var(--faint); margin-top: 6px; line-height: 1.55; }
+  .hz { font-size: 9.5px; color: rgba(103,232,249,.7); margin-top: 8px; font-family: Consolas, monospace; }
+  .note {
+    background: rgba(103,232,249,.06); border-left: 3px solid var(--cy);
+    padding: 13px 16px; font-size: 12px; line-height: 1.8; color: rgba(255,255,255,.7);
+  }
+</style>
+</head>
+<body>
+
+<h1>桌宠音效试听</h1>
+<p class="sub">点任意一张卡片听。全部用 Web Audio 现场合成，不加载任何音频文件。</p>
+
+<div class="grid">
+  <div class="card" onclick="play('poke')">
+    <div class="ico">🫧</div>
+    <div class="name">按压音（whale 风）</div>
+    <div class="desc">「咔」+「啾」两段组合<br>照 Ya2 + Ya1 的波形特征合成</div>
+    <div class="hz">7600/7400Hz · 0.11s + 0.24s</div>
+  </div>
+
+  <div class="card" onclick="play('poke_hard')">
+    <div class="ico">😾</div>
+    <div class="name">连按两下</div>
+    <div class="desc">第二下略低略轻<br>像被她躲开了</div>
+    <div class="hz">间隔 0.13s，音高 ×0.88</div>
+  </div>
+
+  <div class="card" onclick="play('right')" style="opacity:.5">
+    <div class="ico">✓</div>
+    <div class="name">答对了（未改）</div>
+    <div class="desc">「叮咚↑」上扬两连</div>
+    <div class="hz">784 → 1047Hz</div>
+  </div>
+
+  <div class="card" onclick="play('wrong')" style="opacity:.5">
+    <div class="ico">✗</div>
+    <div class="name">答错了（未改）</div>
+    <div class="desc">「嗯…」软软地沉下去</div>
+    <div class="hz">392 → 311Hz</div>
+  </div>
+
+  <div class="card" onclick="play('proud')" style="opacity:.5">
+    <div class="ico">🎉</div>
+    <div class="name">做得好（未改）</div>
+    <div class="desc">五连上行，尾巴拉长</div>
+    <div class="hz">523→659→784→1047→1319Hz</div>
+  </div>
+</div>
+
+<div class="note">
+  <b style="color:#67e8f9">这是照 dsh-whale-widget 的按压音合成的。</b><br><br>
+  原插件用打包的 Ya1.mp3 / Ya2.mp3（按压/松开），但那些素材不在它的 MIT 授权内（明确写着 as-is，不授予再许可），不能直接拷。<br>
+  所以我分析了它的波形：<b>Ya2</b> 是 0.11 秒、7500Hz、很轻的「咔」；<b>Ya1</b> 是 0.24 秒、7000-7900Hz、更响且尾部衰减的「啾」。<br>
+  然后用代码合成同样的特征——零音频文件，也不碰别人的素材授权。<br><br>
+  高频清爽的点击音，和低频闷闷的「ぷにっ」是完全不同的路子。
+</div>
+
+<script>
+  function play(kind) {
+    var Ctx = window.AudioContext || window.webkitAudioContext
+    if (!Ctx) { alert('这个浏览器不支持 Web Audio'); return }
+    var ctx = new Ctx()
+
+    // 一个软萌音：基频正弦 + 30% 二次谐波，快速起音
+    function note(f, d, delay, harmonic) {
+      var t = ctx.currentTime + (delay || 0)
+      var o = ctx.createOscillator(), g = ctx.createGain()
+      o.type = 'sine'
+      o.frequency.value = f
+      g.gain.setValueAtTime(0.0001, t)
+      g.gain.exponentialRampToValueAtTime(0.08, t + 0.01)
+      g.gain.setValueAtTime(0.08, t + d * 0.6)
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d)
+      o.connect(g); g.connect(ctx.destination)
+      o.start(t); o.stop(t + d)
+      if (harmonic !== false) {
+        var o2 = ctx.createOscillator(), g2 = ctx.createGain()
+        o2.type = 'sine'
+        o2.frequency.value = f * 2
+        g2.gain.value = 0.3
+        o2.connect(g2); g2.connect(g); o2.start(t); o2.stop(t + d)
+      }
+    }
+
+    // 滑音：从 f0 滑到 f1，可带尾巴颤音
+    function chirp(f0, f1, d, vib, delay) {
+      var t = ctx.currentTime + (delay || 0)
+      var o = ctx.createOscillator(), g = ctx.createGain()
+      o.type = 'sine'
+      o.frequency.setValueAtTime(f0, t)
+      o.frequency.exponentialRampToValueAtTime(f1, t + d * 0.7)
+      if (vib) {
+        var lfo = ctx.createOscillator(), lg = ctx.createGain()
+        lfo.frequency.value = 26
+        lg.gain.value = vib
+        lfo.connect(lg); lg.connect(o.frequency)
+        lfo.start(t + d * 0.55); lfo.stop(t + d)
+      }
+      g.gain.setValueAtTime(0.0001, t)
+      g.gain.exponentialRampToValueAtTime(0.075, t + 0.003)
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d)
+      o.connect(g); g.connect(ctx.destination)
+      o.start(t); o.stop(t + d + 0.02)
+    }
+
+    // 高频「咔」+「啾」：照 whale widget 的 Ya2 + Ya1 特征合成
+    function tick(f0, f1, d, vol, delay) {
+      var t = ctx.currentTime + (delay || 0)
+      var o = ctx.createOscillator(), g = ctx.createGain()
+      o.type = 'sine'
+      o.frequency.setValueAtTime(f0, t)
+      o.frequency.exponentialRampToValueAtTime(f1, t + d * 0.8)
+      g.gain.setValueAtTime(0.0001, t)
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.004)
+      g.gain.setValueAtTime(vol * 0.85, t + d * 0.6)
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d)
+      o.connect(g); g.connect(ctx.destination)
+      o.start(t); o.stop(t + d + 0.01)
+    }
+
+    if (kind === 'poke') {
+      tick(7600, 7200, 0.11, 0.11, 0)
+      tick(7400, 7000, 0.24, 0.34, 0.045)
+    } else if (kind === 'poke_hard') {
+      tick(7600, 7200, 0.11, 0.11, 0)
+      tick(7400, 7000, 0.24, 0.34, 0.045)
+      tick(7000, 6600, 0.1, 0.09, 0.19)
+      tick(6800, 6400, 0.2, 0.26, 0.23)
+    } else if (kind === 'right') {
+      note(784, 0.08, 0); note(1047, 0.13, 0.08)
+    } else if (kind === 'wrong') {
+      note(392, 0.1, 0, false); note(311, 0.16, 0.1, false)
+    } else if (kind === 'proud') {
+      ;[[523,0.075,0],[659,0.075,0.075],[784,0.075,0.15],[1047,0.09,0.225],[1319,0.24,0.315]]
+        .forEach(function (n) { note(n[0], n[1], n[2]) })
+    }
+
+    setTimeout(function () { ctx.close().catch(function(){}) }, 1000)
+  }
+</script>
+
+</body>
+</html>
