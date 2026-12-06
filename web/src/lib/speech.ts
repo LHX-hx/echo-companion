@@ -62,6 +62,19 @@ export function isSpeakingNow(): boolean {
   return !!(window as any).__echoSpeaking
 }
 
+/**
+ * 单词卡只接受一个短词或短语。它不是为了判断英语难度，而是最后一道
+ * 防串线：即使未来某处误把例句绑到单词按钮，也不会按“单词”通道朗读整句。
+ */
+export function isLikelyWordSpeech(text: string): boolean {
+  const clean = String(text || '').trim()
+  if (!clean || clean.length > 80 || /[.!?。！？]/.test(clean)) return false
+  const words = clean.split(/\s+/)
+  if (words.length > 4) return false
+  if (words.length > 1 && /^(i|you|he|she|we|they|it)\b/i.test(clean)) return false
+  return /^[A-Za-z][A-Za-z'’-]*(?:\s+[A-Za-z][A-Za-z'’-]*){0,3}$/.test(clean)
+}
+
 export function stopSpeaking() {
   speakToken++
   markSpeaking(false)
@@ -199,18 +212,24 @@ function speakByBrowser(
   })
 }
 
-/** 播放一段英文。返回是否成功（false 表示彻底失败） */
-export async function speak(
+type SpeakOptions = {
+  voice?: string
+  rate?: number
+  onStart?: () => void
+  onEnd?: () => void
+  ttsFetch?: (t: string, v: string) => Promise<Blob | null>
+  /** 显式要求发声，无视全局静音开关（只有用户主动点「听」时传） */
+  force?: boolean
+}
+
+/**
+ * 内部统一播放器。preferAnyBrowserVoice 只给单词通道使用：
+ * 单词宁可听系统普通发音，也不要落回会把词读成整句的演示音频。
+ */
+async function speakInternal(
   text: string,
-  opts: {
-    voice?: string
-    rate?: number
-    onStart?: () => void
-    onEnd?: () => void
-    ttsFetch?: (t: string, v: string) => Promise<Blob | null>
-    /** 显式要求发声，无视全局静音开关（只有用户主动点「听」时传） */
-    force?: boolean
-  } = {}
+  opts: SpeakOptions,
+  preferAnyBrowserVoice: boolean,
 ): Promise<void> {
   /**
    * 最后一道闸门：不是用户刚点出来的播放，一律不播。
@@ -240,7 +259,7 @@ export async function speak(
   const isEnglish = letters > 0 && letters / Math.max(1, visible) > 0.5
   if (isEnglish && browserTtsEnabled()) {
     const picked = await pickEnglishVoice(opts.voice)
-    if (picked && picked.natural) {
+    if (picked && (picked.natural || preferAnyBrowserVoice)) {
       const myToken = ++speakToken
       const started = await speakByBrowser(clean, picked.voice, rate, opts)
       if (started) {
@@ -302,6 +321,21 @@ export async function speak(
     if (await speakByBrowser(clean, voice, rate, opts)) return
   }
   opts.onEnd?.()
+}
+
+/** 句子、场景、跟读、聊天等完整文本统一走这里。 */
+export async function speak(text: string, opts: SpeakOptions = {}): Promise<void> {
+  return speakInternal(text, opts, false)
+}
+
+/** 单词卡专用：只接受短词/短词组，并优先使用不会窜句的浏览器发音。 */
+export async function speakWord(text: string, opts: SpeakOptions = {}): Promise<void> {
+  const clean = String(text || '').trim()
+  if (!isLikelyWordSpeech(clean)) {
+    console.warn('[speech] 单词通道拒绝了疑似句子：', clean.slice(0, 80))
+    return
+  }
+  return speakInternal(clean, opts, true)
 }
 
 /** 浏览器语音识别（Chrome/Edge 支持；不支持则返回 null） */

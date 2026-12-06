@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "typecheck": "vue-tsc --noEmit"
+    "typecheck": "vue-tsc --noEmit",
+    "test:speech": "node test-speech.mjs && node test-call-voices.mjs"
   },
   "dependencies": {
     "pinia": "^2.3.0",

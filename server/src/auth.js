@@ -189,7 +189,14 @@ export function verifyOrigin(req, allowedOrigins = []) {
   if (!origin) return true
   if (allowedOrigins.includes(origin)) return true
   try {
-    const { hostname } = new URL(origin)
+    const url = new URL(origin)
+    // LAN / Tailscale / custom host: same-origin POST must work even though
+    // the browser still sends an Origin header. Compare the full host:port,
+    // not just the hostname, so another port is not treated as same-origin.
+    if (req.headers.host && url.host.toLowerCase() === String(req.headers.host).toLowerCase()) {
+      return true
+    }
+    const { hostname } = url
     return hostname === 'localhost' || hostname === '127.0.0.1'
   } catch {
     return false

@@ -83,13 +83,13 @@ async function req<T = any>(path: string, opts: RequestInit = {}): Promise<T> {
 }
 
 /** 朗读音频：purpose 决定音色——en-practice/听写=女声 Aria，shadow=男声 Andrew（服务端固定，见 /api/tts） */
-async function ttsPurposeFetch(text: string, purpose: string): Promise<Blob | null> {
+async function ttsPurposeFetch(text: string, purpose: string, voice?: string): Promise<Blob | null> {
   const res = await fetch('/api/tts', {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
-    // 不传 voice：服务端会按用途给固定的朗读音色
-    body: JSON.stringify({ text, purpose }),
+    // 只有电话页会显式传云端 voice；练习朗读仍由服务端固定音色。
+    body: JSON.stringify({ text, purpose, ...(voice ? { voice } : {}) }),
   })
   if (!res.ok) return null
   return res.blob()
@@ -259,9 +259,14 @@ export const api = {
     return ttsPurposeFetch(text, 'en-practice')
   },
 
-  /** 指定用途的朗读：shadow（跟读示范）= 美式男声 Andrew，其余 = 美式女声 Aria */
-  async ttsPurpose(text: string, purpose: string): Promise<Blob | null> {
-    return ttsPurposeFetch(text, purpose)
+  /** 单词卡专用：服务端会拒绝整句，并跳过会窜句的 iSpeech 演示通道。 */
+  async ttsWord(text: string): Promise<Blob | null> {
+    return ttsPurposeFetch(text, 'word')
+  },
+
+  /** 指定用途的朗读；电话页可显式指定云端音色。 */
+  async ttsPurpose(text: string, purpose: string, voice?: string): Promise<Blob | null> {
+    return ttsPurposeFetch(text, purpose, voice)
   },
 
   /** 桌宠专用的 TTS：这里才允许用用户挑的音色 */

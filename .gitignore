@@ -1,4 +1,5 @@
 node_modules/
+node_modules-link/
 npm-debug.log*
 data/
 data-*/
@@ -13,15 +14,12 @@ web/.tmp-build/
 .electron-test/
 _cmp/
 shots/
-_*.wav
-docs/_archive/
-docs/_removed/
-web/public$NAME.mp3
-web/public/fonts*/*
-!web/public/fonts*/
-!web/public/fonts*/echo-display-subset.woff2
+baseline/
+installer-test/
+runtime-data/
 *.bak-*
 *.db.bak*
-*font_work*
+font_work*
+web/public$NAME.mp3
 .DS_Store
 Thumbs.db

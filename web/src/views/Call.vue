@@ -6,24 +6,19 @@
 //   - 她的回复边合成边播，第一句先出声，不用等整段
 //   - 也可以直接打字
 
-import { ref, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { useApp } from '../stores/app'
 import { api, streamCall } from '../lib/api'
 import { startRecording, createRecognizer, blobToBase64 } from '../lib/speech'
 import { createVoiceActivityDetector, type StreamHandle } from '../lib/stream-tts'
+import { buildCallVoiceOptions, callServerVoice, type CallLang } from '../lib/call-voices'
 
-// 电话声音只用 Edge 浏览器的在线神经语音（免费、自然、低延迟），
-// 不再走百度机械音和本地流萤服务。没有在线音色时宁可不出声并提示，
-// 也不拿系统本地的机械音（Huihui 等）糊弄。
+// 电话声音优先浏览器在线神经语音；内置浏览器没有系统音色时，
+// 用服务端音色目录兜底，保证设置里能选的声线在电话页也能选、能生效。
 const NATURAL = /online|natural|neural/i
 const ZH_VOICE_PREFER = [/xiaoxiao/i, /xiaoyi/i, /xiaobei/i, /yunxi/i, NATURAL]
 const EN_VOICE_PREFER = [/aria/i, /jenny/i, /guy/i, /sonia/i, /emma/i, /libby/i, /serena/i, /ryan/i, NATURAL]
-
-/** 电话页音色下拉只列这些（和设置页声线目录一致）——
- *  Edge 内置全球几百个口音的自然音色，全列出来没法用 */
-const ZH_VOICE_LIST = /xiaoxiao|xiaoyi|yunxi|yunxia/i
-const EN_VOICE_LIST = /aria|emma|andrew|brian|ryan|sonia|libby|natasha|clara|jenny|guy|serena/i
 
 /**
  * 加载语音列表。Edge 的在线神经音色是异步填充的，第一次 getVoices()
@@ -48,12 +43,15 @@ function detectLang(text: string): 'zh' | 'en' {
 
 async function pickNaturalVoice(text: string): Promise<SpeechSynthesisVoice | null> {
   const lang = detectLang(text)
+  const preference = voicePrefs.value[lang]
+  // 选了服务端音色就不要再被浏览器音色抢走，否则下拉框看似生效、实际没变。
+  if (callServerVoice(preference)) return null
   const voices = await loadVoices()
   if (!voices.length) return null
   const pool = voices.filter((v) => v.lang.replace('_', '-').toLowerCase().startsWith(lang))
   if (!pool.length) return null
   // 用户在电话页挑过的音色优先（localStorage 记住）
-  const saved = voicePrefs.value[lang]
+  const saved = preference.startsWith('browser:') ? preference.slice(8) : preference
   if (saved) {
     const hit = pool.find((v) => v.name === saved)
     if (hit) return hit
@@ -81,16 +79,41 @@ const PROFILE_VOICE_MATCH: Record<string, { zh: RegExp; en: RegExp }> = {
 
 /** 音色偏好：她说中文/英文各用哪把声音。空 = 自动（推荐晓晓 / Aria） */
 const voicePrefs = ref<{ zh: string; en: string }>({
-  zh: localStorage.getItem('echo.call.voice.zh') || '',
-  en: localStorage.getItem('echo.call.voice.en') || '',
+  zh: readVoicePref('zh'),
+  en: readVoicePref('en'),
 })
 const browserVoices = ref<SpeechSynthesisVoice[]>([])
+const cloudVoices = ref<any[]>([])
+
+const zhVoiceOptions = computed(() =>
+  buildCallVoiceOptions(cloudVoices.value, browserVoices.value, 'zh')
+)
+const enVoiceOptions = computed(() =>
+  buildCallVoiceOptions(cloudVoices.value, browserVoices.value, 'en')
+)
+
+function readVoicePref(lang: CallLang): string {
+  try {
+    const saved = localStorage.getItem('echo.call.voice.' + lang) || ''
+    // 兼容旧版本存下来的裸浏览器音色名。
+    return saved && !saved.startsWith('cloud:') && !saved.startsWith('browser:')
+      ? `browser:${saved}`
+      : saved
+  } catch {
+    return ''
+  }
+}
 
 async function refreshVoices() {
-  browserVoices.value = await loadVoices()
+  const [browser, catalog] = await Promise.all([
+    loadVoices(),
+    api.voices().catch(() => null),
+  ])
+  browserVoices.value = browser
+  if (Array.isArray(catalog?.cloud)) cloudVoices.value = catalog.cloud
 }
 // Edge 的在线音色是异步填充的，挂载时先拉一次，展开下拉时再补一次
-refreshVoices()
+void refreshVoices()
 
 function setVoicePref(lang: 'zh' | 'en', name: string) {
   voicePrefs.value[lang] = name
@@ -251,9 +274,11 @@ async function startCall() {
  */
 async function sayIt(text: string) {
   state.value = 'speaking'
+  const lang = detectLang(text)
+  const selectedServerVoice = callServerVoice(voicePrefs.value[lang])
 
   // ① 浏览器自然音色优先（零网络延迟）
-  const voice = await pickNaturalVoice(text)
+  const voice = selectedServerVoice ? null : await pickNaturalVoice(text)
   if (voice) {
     voiceHint.value = ''
     const local = await speakNatural(text, voice)
@@ -268,7 +293,7 @@ async function sayIt(text: string) {
   }
 
   // ② 服务端兜底：和 Edge 在线音色同一批神经模型，任何浏览器都有声
-  const blob = await api.ttsPurpose(text, 'call').catch(() => null)
+  const blob = await api.ttsPurpose(text, 'call', selectedServerVoice || undefined).catch(() => null)
   if (blob) {
     voiceHint.value = ''
     const remote = playBlobHandle(blob)
@@ -549,7 +574,7 @@ function onKey(e: KeyboardEvent) {
         <button @click="voiceHint = ''" class="shrink-0 text-amber-200/70 hover:text-amber-100 leading-none">×</button>
       </div>
 
-      <!-- 音色偏好：从浏览器实际可用的自然音色里挑，记住选择 -->
+      <!-- 音色偏好：服务端目录为主，浏览器有的在线音色作为补充 -->
       <div class="w-full mt-2 flex items-center gap-2 text-[10.5px] text-soft">
         <span class="shrink-0">她的声音</span>
         <select
@@ -560,7 +585,7 @@ function onKey(e: KeyboardEvent) {
           aria-label="中文音色"
         >
           <option value="">中文 · 自动（推荐晓晓）</option>
-          <option v-for="v in browserVoices.filter((x) => x.lang.replace('_', '-').toLowerCase().startsWith('zh') && (ZH_VOICE_LIST.test(x.name) || x.name === voicePrefs.zh))" :key="v.name" :value="v.name">{{ v.name }}</option>
+          <option v-for="v in zhVoiceOptions" :key="v.value" :value="v.value">{{ v.label }}</option>
         </select>
         <select
           v-model="voicePrefs.en"
@@ -570,7 +595,7 @@ function onKey(e: KeyboardEvent) {
           aria-label="英文音色"
         >
           <option value="">英文 · 自动（推荐 Aria）</option>
-          <option v-for="v in browserVoices.filter((x) => x.lang.replace('_', '-').toLowerCase().startsWith('en') && (EN_VOICE_LIST.test(x.name) || x.name === voicePrefs.en))" :key="v.name" :value="v.name">{{ v.name }}</option>
+          <option v-for="v in enVoiceOptions" :key="v.value" :value="v.value">{{ v.label }}</option>
         </select>
       </div>
 

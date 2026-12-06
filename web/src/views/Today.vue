@@ -12,7 +12,7 @@ import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useApp } from '../stores/app'
 import { api } from '../lib/api'
-import { speak } from '../lib/speech'
+import { speakWord } from '../lib/speech'
 import NotifyBell from '../components/NotifyBell.vue'
 
 const router = useRouter()
@@ -49,7 +49,7 @@ const maxTurns = computed(() => Math.max(1, ...(d.value?.days || []).map((x: any
 
 function hear(text: string) {
   if (!text) return
-  speak(text, { voice: app.currentVoice(), ttsFetch: api.tts, force: true })
+  speakWord(text, { ttsFetch: api.ttsWord, force: true })
 }
 
 /** 给计划项配一个手写的序号，不用图标 */

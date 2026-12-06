@@ -9,7 +9,7 @@ import { ref, onMounted, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useApp } from '../stores/app'
 import { api } from '../lib/api'
-import { speak, stopSpeaking } from '../lib/speech'
+import { speakWord, stopSpeaking } from '../lib/speech'
 import PageParts from '../components/PageParts.vue'
 
 const router = useRouter()
@@ -88,7 +88,8 @@ async function load() {
 }
 
 function hear(text: string) {
-  speak(text, { voice: app.currentVoice(), ttsFetch: api.tts, force: true })
+  if (!text) return
+  speakWord(text, { ttsFetch: api.ttsWord, force: true })
 }
 
 async function grade(g: number) {

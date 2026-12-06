@@ -10,7 +10,7 @@ import { db, one, all, run, uid, now } from './db.js'
 import { createUser, loginUser, issueToken, userFromRequest, checkLoginRate, recordLoginFail, recordLoginOk, buildSessionCookie, clearSessionCookie, verifyOrigin, changePassword } from './auth.js'
 import { COMPANIONS, DEFAULT_COMPANION, buildSystemPrompt, correctionPrompt, levelOf, publicCompanions } from './personas.js'
 import { streamChat, complete, providerName, isMock } from './llm.js'
-import { synthesize, listVoices, ttsAvailable, ttsProviderName, DEFAULT_VOICE, speechFromProvider, warmEdgeTts } from './tts.js'
+import { synthesize, listVoices, ttsAvailable, ttsProviderName, DEFAULT_VOICE, speechFromProvider, warmEdgeTts, isLikelyWordSpeech } from './tts.js'
 import { gsvSynthesize, gsvPrompts, gsvAvailable } from './gsv.js'
 import { streamSpeech } from './tts-stream.js'
 import { buildCallPrompt } from './call.js'
@@ -1391,7 +1391,17 @@ app.post('/api/tts', async (req, reply) => {
   const { text, voice, purpose } = req.body || {}
   if (!text?.trim()) return reply.code(400).send({ error: '缺少 text' })
 
-  const isPet = purpose === 'pet'
+  const requestPurpose =
+    typeof purpose === 'string' && purpose.trim() ? purpose.trim().toLowerCase() : 'en-practice'
+
+  // 单词和句子从入口就分开。单词通道收到整句时直接拒绝，绝不拿句子音频充数。
+  if (requestPurpose === 'word') {
+    if (!isLikelyWordSpeech(text)) {
+      return reply.code(400).send({ error: '单词朗读只接受一个短词或短词组' })
+    }
+  }
+
+  const isPet = requestPurpose === 'pet'
   const user = userFromRequest(req)
 
   // 只有桌宠通道才读用户偏好
@@ -1436,12 +1446,17 @@ app.post('/api/tts', async (req, reply) => {
    * 打电话（purpose=call）→ 独立自然中文声线（和桌宠弹窗同一套配置），偶发英文句子用配对音色。
    * 桌宠通道：用户选了本地音色但要读英文时，也落回美式女声。
    */
-  let practiceVoice = purpose === 'shadow' ? 'andrew' : 'aria'
-  if (purpose === 'call') {
+  let practiceVoice = requestPurpose === 'shadow' ? 'andrew' : 'aria'
+  if (requestPurpose === 'call') {
     const p = user ? ensureProfile(user.id) : {}
-    practiceVoice = /[\u4e00-\u9fff]/.test(text) ? companionZhVoice(p) : companionEnVoice(p)
+    const wantedLang = /[\u4e00-\u9fff]/.test(text) ? 'zh' : 'en'
+    const requestedVoice = listVoices().find(
+      (v) => v.id === voice && String(v.accent || '').toLowerCase().startsWith(wantedLang)
+    )
+    practiceVoice = requestedVoice?.id ||
+      (wantedLang === 'zh' ? companionZhVoice(p) : companionEnVoice(p))
   }
-  if (purpose === 'chat') {
+  if (requestPurpose === 'chat') {
     // 她念自己的英文回复：跟随声线配置（云希→Andrew，默认→Aria）
     practiceVoice = companionEnVoice(user ? ensureProfile(user.id) : null)
   }
@@ -1463,15 +1478,16 @@ app.post('/api/tts', async (req, reply) => {
     }
   }
 
-  const out = await synthesize(text.slice(0, 1600), { voice: cloudVoice })
+  const out = await synthesize(text.slice(0, 1600), { voice: cloudVoice, purpose: requestPurpose })
   // 临时诊断日志：谁在播、播了多长、原文是什么
   console.log(
-    `[tts] provider=${out ? out.provider : 'none'} bytes=${out ? out.buffer.length : 0} voice=${cloudVoice} text="${text.slice(0, 80)}${text.length > 80 ? '…' : ''}"`
+    `[tts] purpose=${requestPurpose} provider=${out ? out.provider : 'none'} bytes=${out ? out.buffer.length : 0} voice=${cloudVoice} text="${text.slice(0, 80)}${text.length > 80 ? '…' : ''}"`
   )
   if (!out) return reply.code(503).send({ error: 'TTS 不可用，请使用浏览器语音' })
   return reply
     .header('Content-Type', out.mime)
     .header('X-TTS-Provider', out.provider)
+    .header('X-TTS-Purpose', requestPurpose)
     .header('X-TTS-Note', wantsLocal && forceCloud ? 'switched-to-cloud-for-english' : '')
     .header('Cache-Control', 'public, max-age=86400')
     .send(out.buffer)

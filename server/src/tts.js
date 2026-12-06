@@ -169,6 +169,31 @@ export function ttsProviderName() {
   return PROVIDER === 'auto' ? 'auto' : PROVIDER
 }
 
+/** 单词通道的内容闸门；整句不能伪装成单词音频。 */
+export function isLikelyWordSpeech(text) {
+  const clean = String(text || '').trim()
+  if (!clean || clean.length > 80 || /[.!?。！？]/.test(clean)) return false
+  const words = clean.split(/\s+/)
+  if (words.length > 4) return false
+  if (words.length > 1 && /^(i|you|he|she|we|they|it)\b/i.test(clean)) return false
+  return /^[A-Za-z][A-Za-z'’-]*(?:\s+[A-Za-z][A-Za-z'’-]*){0,3}$/.test(clean)
+}
+
+/**
+ * 不同朗读用途走不同的降级链。
+ *
+ * iSpeech 的 public demo key 会返回和输入不匹配的长音频：单词 "agree"
+ * 被读成近 4 秒，单词 "cat" 甚至接近 7 秒。句子用途仍保留旧的降级顺序，
+ * 单词用途则完全跳过 iSpeech，避免把句子或无关语音塞进单词卡。
+ */
+export function providerOrderForPurpose(purpose = 'en-practice') {
+  if (purpose === 'word' && PROVIDER === 'ispeech') return []
+  if (PROVIDER !== 'auto') {
+    return ['edge', 'ispeech', 'baidu'].includes(PROVIDER) ? [PROVIDER] : []
+  }
+  return purpose === 'word' ? ['edge', 'baidu'] : ['edge', 'ispeech', 'baidu']
+}
+
 // ─────────────────────────── 入口 ───────────────────────────
 
 /**
@@ -214,12 +239,17 @@ const inflight = new Map() // 正在合成的请求：同一段文本并发只�
  * @param {{ voice?: string, rate?: string, pitch?: string }} opts
  * @returns {Promise<{buffer: Buffer, mime: string, provider: string} | null>}
  */
-export async function synthesize(text, { voice = DEFAULT_VOICE, rate = '+0%', pitch = '+0Hz' } = {}) {
+export async function synthesize(
+  text,
+  { voice = DEFAULT_VOICE, rate = '+0%', pitch = '+0Hz', purpose = 'en-practice' } = {},
+) {
   const clean = String(text || '').trim()
   if (!clean) return null
 
   const v = resolveVoice(voice)
-  const cacheKey = `${v.id}|${rate}|${pitch}|${clean}`
+  const order = providerOrderForPurpose(purpose)
+  if (!order.length) return null
+  const cacheKey = `${v.id}|${rate}|${pitch}|${order.join(',')}|${clean}`
   const hit = cache.get(cacheKey)
   if (hit) return hit
 
@@ -228,11 +258,6 @@ export async function synthesize(text, { voice = DEFAULT_VOICE, rate = '+0%', pi
   if (running) return running
 
   const task = (async () => {
-    const order =
-      PROVIDER === 'auto'
-        ? ['edge', 'ispeech', 'baidu']
-        : [PROVIDER].filter((p) => ['edge', 'ispeech', 'baidu'].includes(p))
-
     for (const provider of order) {
       if (provider === 'edge') {
         if (Date.now() < edgeDownUntil) continue
